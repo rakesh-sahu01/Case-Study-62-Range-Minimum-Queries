@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>DSA-II Case Study 62 — 4-Slide Presentation</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #e9eef0;
+      color: #172a35;
+      font: 19px/1.45 Arial, Helvetica, sans-serif;
+    }
+    .slide {
+      width: min(100vw, 1280px);
+      height: min(56.25vw, 720px);
+      min-height: 560px;
+      margin: 24px auto;
+      background: #ffffff;
+      padding: 50px 68px;
+      position: relative;
+      page-break-after: always;
+      overflow: hidden;
+    }
+    .kicker {
+      font-size: 13px;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+      color: #217a78;
+      font-weight: bold;
+    }
+    .slide h1 {
+      font-size: 40px;
+      line-height: 1.12;
+      margin: 14px 0 10px;
+      color: #163449;
+    }
+    .slide h2 {
+      font-size: 30px;
+      line-height: 1.15;
+      color: #163449;
+      margin: 12px 0 14px;
+    }
+    .slide h3 {
+      font-size: 19px;
+      color: #145d66;
+      margin: 10px 0 6px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 30px;
+      margin-top: 12px;
+    }
+    .cols {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 28px;
+      align-items: center;
+    }
+    .call {
+      background: #edf4f5;
+      border-left: 5px solid #217a78;
+      padding: 14px 18px;
+      margin: 14px 0;
+      font-size: 17px;
+    }
+    .stat {
+      font-size: 32px;
+      font-weight: bold;
+      color: #145d66;
+      margin: 8px 0 2px;
+    }
+    .small {
+      font-size: 14px;
+      color: #60717a;
+    }
+    .foot {
+      position: absolute;
+      bottom: 20px;
+      left: 68px;
+      right: 68px;
+      border-top: 1px solid #d5dfe2;
+      padding-top: 8px;
+      font-size: 13px;
+      color: #78868d;
+      display: flex;
+      justify-content: space-between;
+    }
+    .chart {
+      width: 100%;
+      height: 360px;
+      object-fit: contain;
+    }
+    .table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 17px;
+      margin-top: 10px;
+    }
+    .table th,
+    .table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #cbd6da;
+      text-align: left;
+    }
+    .table th {
+      background: #e7eff2;
+      color: #163449;
+    }
+    .tag {
+      display: inline-block;
+      background: #edf4f5;
+      padding: 5px 10px;
+      margin: 3px 5px 3px 0;
+      font-size: 15px;
+      border-radius: 4px;
+    }
+    .code {
+      font: 16px/1.5 Menlo, Consolas, monospace;
+      background: #f2f4f5;
+      padding: 12px 16px;
+      border-radius: 4px;
+      margin: 10px 0;
+    }
+    .links a {
+      display: inline-block;
+      margin: 4px 10px 4px 0;
+      padding: 6px 12px;
+      background: #e7eff2;
+      color: #145d66;
+      text-decoration: none;
+      border-radius: 4px;
+      font-size: 15px;
+      font-weight: bold;
+    }
+    .links a:hover {
+      background: #d3e4ea;
+    }
+    @media print {
+      @page {
+        size: 13.333in 7.5in;
+        margin: 0;
+      }
+      .slide {
+        width: 13.333in;
+        height: 7.5in;
+        min-height: 0;
+        margin: 0;
+        padding: 0.6in 0.78in;
+        page-break-after: always;
+      }
+      body {
+        background: #ffffff;
+      }
+      .foot {
+        left: 0.78in;
+        right: 0.78in;
+        bottom: 0.22in;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Slide 1: Scenario & Problem Formulation -->
+  <section class="slide">
+    <div class="kicker">DSA-II · Case Study No. 62 · Slide 1 of 4</div>
+    <h1>Range Minimum Queries with Point Updates</h1>
+    <p style="font-size: 21px; color: #53636d; margin: 0 0 14px;">
+      Road-quality monitoring across <i>n</i> ordered road segments
+    </p>
+
+    <div class="grid">
+      <div>
+        <h3>Problem Model</h3>
+        <p>
+          An array <i>A</i>[0…<i>n</i>−1] holds each segment's condition score. Queries ask for the lowest score in any contiguous stretch [<i>L</i>, <i>R</i>], while inspections can update a single score <i>A</i>[<i>i</i>].
+        </p>
+        <div class="code">query(L, R) = min(A[L], …, A[R])<br>update(i, x) → sets A[i] = x</div>
+      </div>
+      <div>
+        <h3>Input Contract &amp; Example</h3>
+        <span class="tag">0-based indices</span>
+        <span class="tag">inclusive [L, R]</span>
+        <span class="tag">ties &amp; negatives ok</span>
+        <span class="tag">empty/bad bounds raise error</span>
+        <div class="call">
+          <b>Quick trace:</b><br>
+          <code>A = [8, 3, 5, 3, 9]</code><br>
+          <code>query(1, 3)</code> → <b>3</b><br>
+          <code>update(2, 1)</code> → <code>query(1, 3)</code> = <b>1</b>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <span>Student: ____________________ &nbsp;&nbsp; Enrollment No.: ____________________</span>
+      <span>Scenario &amp; Contract</span>
+    </div>
+  </section>
+
+  <!-- Slide 2: Algorithms & Complexity -->
+  <section class="slide">
+    <div class="kicker">DSA-II · Case Study No. 62 · Slide 2 of 4</div>
+    <h2>Algorithms &amp; Asymptotic Comparison</h2>
+
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Approach</th>
+          <th>Build</th>
+          <th>Query</th>
+          <th>Point Update</th>
+          <th>Aux. Space</th>
+          <th>Key Mechanism</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><b>Linear scan</b></td>
+          <td>O(1)</td>
+          <td>O(<i>k</i>)</td>
+          <td>O(1)</td>
+          <td>O(1)</td>
+          <td>Loop from <i>L</i> to <i>R</i>; no preprocessing</td>
+        </tr>
+        <tr>
+          <td><b>Sparse table</b></td>
+          <td>O(<i>n</i> log <i>n</i>)</td>
+          <td>O(1)</td>
+          <td>O(<i>n</i> log <i>n</i>) rebuild</td>
+          <td>O(<i>n</i> log <i>n</i>)</td>
+          <td>Two overlapping power-of-two blocks cover [<i>L</i>, <i>R</i>]</td>
+        </tr>
+        <tr>
+          <td><b>Segment tree</b></td>
+          <td>O(<i>n</i>)</td>
+          <td>O(log <i>n</i>)</td>
+          <td>O(log <i>n</i>)</td>
+          <td>O(<i>n</i>)</td>
+          <td>Recursive binary tree (4<i>n</i> array); refreshes root path on update</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="grid" style="margin-top: 16px;">
+      <div class="call">
+        <b>Correctness invariants:</b> Sparse table overlap is safe because <code>min(x, x) = x</code>. Segment tree pads unused ranges with <code>+∞</code> and checks no-overlap / full-overlap / partial-overlap.
+      </div>
+      <div class="call">
+        <b>Verified in <code>validate.py</code>:</b> 7,690 fixed, boundary, and randomized update-query tests match Python's built-in <code>min()</code> with zero mismatches.
+      </div>
+    </div>
+
+    <div class="foot">
+      <span><i>k</i> = queried interval length (R − L + 1)</span>
+      <span>Algorithms &amp; Correctness</span>
+    </div>
+  </section>
+
+  <!-- Slide 3: Experimental Evidence -->
+  <section class="slide">
+    <div class="kicker">DSA-II · Case Study No. 62 · Slide 3 of 4</div>
+    <h2>Experimental Results (Seed 6211, Median of 5 Runs)</h2>
+
+    <div class="cols">
+      <div>
+        <img class="chart" src="benchmark.svg" alt="Query batch time vs road segments">
+      </div>
+      <div>
+        <div class="stat">1,701.0 ms</div>
+        <p style="margin-top:0;">Linear scan · 5,000 queries (<i>n</i> = 50,000)</p>
+        <div class="stat">45.0 ms</div>
+        <p style="margin-top:0;">Sparse table · build + 5,000 queries (<b>1.55 ms</b> query only)</p>
+        <div class="stat">50.9 ms</div>
+        <p style="margin-top:0;">Segment tree · build + 5,000 queries (36.91 ms query only)</p>
+        <div class="stat">24.7 ms</div>
+        <p style="margin-top:0;">Segment tree · build + <b>1,000 update &amp; query pairs</b></p>
+      </div>
+    </div>
+
+    <p class="small" style="margin-top: 6px;">
+      Measured on Python 3.14.8 (macOS ARM64). At <i>n</i> = 1,000 with 100 queries, Linear Scan (0.69 ms) slightly beats Segment Tree (0.70 ms) due to recursion overhead.
+    </p>
+
+    <div class="foot">
+      <span>Raw measurements in benchmark.csv &amp; benchmark_metadata.txt</span>
+      <span>Experimental Evidence</span>
+    </div>
+  </section>
+
+  <!-- Slide 4: Recommendation, Limitations & Deliverables -->
+  <section class="slide">
+    <div class="kicker">DSA-II · Case Study No. 62 · Slide 4 of 4</div>
+    <h2>Recommendation, Limitations &amp; Deliverables</h2>
+
+    <div class="grid">
+      <div>
+        <h3>Workload-Based Choice</h3>
+        <div class="call">
+          <b>Dynamic inspections → Segment Tree:</b> O(log <i>n</i>) updates &amp; queries in O(<i>n</i>) space without rebuilding (24.7 ms total at <i>n</i> = 50,000).
+        </div>
+        <div class="call">
+          <b>Read-only snapshot → Sparse Table:</b> Unbeatable O(1) query speed (1.55 ms for 5,000 reads), at the cost of O(<i>n</i> log <i>n</i>) build/space.
+        </div>
+      </div>
+      <div>
+        <h3>Key Limitations</h3>
+        <ul style="font-size: 16px; padding-left: 20px; margin-top: 6px;">
+          <li>Pure Python recursion adds constant-factor overhead vs. C++.</li>
+          <li>Uniform random ranges differ from localized road checks.</li>
+          <li>Excludes disk I/O, parsing, and concurrent access.</li>
+          <li>Assumes a fixed 1D array; branching city road networks need graph models.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 style="margin-top: 10px;">Complete Project Deliverables</h3>
+    <div class="links">
+      <a href="ALGORITHM_DESIGN.md">Algorithm Design Doc</a>
+      <a href="case_study_report.html">Analytical Report (HTML)</a>
+      <a href="rmq.py">Source Code (rmq.py)</a>
+      <a href="validate.py">Validation Suite (validate.py)</a>
+      <a href="benchmark.py">Benchmark Script</a>
+      <a href="benchmark.csv">Raw Timings (CSV)</a>
+      <a href="web_explainer/index.html">Interactive Web Explorer</a>
+    </div>
+
+    <div class="foot">
+      <span>DSA-II · Case Study 62</span>
+      <span>Recommendation &amp; Links</span>
+    </div>
+  </section>
+
+</body>
+</html>

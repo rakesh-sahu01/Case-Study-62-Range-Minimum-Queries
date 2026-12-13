@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Case Study 62 — Range Minimum Queries</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 17mm;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font: 10.5pt/1.5 Arial, Helvetica, sans-serif;
+      color: #1b2730;
+      margin: 0;
+    }
+    h1 {
+      font-size: 24pt;
+      line-height: 1.15;
+      color: #163449;
+      margin: 0 0 6mm;
+    }
+    h2 {
+      font-size: 16pt;
+      color: #145d66;
+      margin: 0 0 4mm;
+    }
+    h3 {
+      font-size: 11.5pt;
+      color: #163449;
+      margin: 4mm 0 1.5mm;
+    }
+    p {
+      margin: 0 0 3.2mm;
+    }
+    ul {
+      margin: 1.5mm 0 3.5mm;
+      padding-left: 5mm;
+    }
+    li {
+      margin-bottom: 1.4mm;
+    }
+    .kicker {
+      font-size: 8.5pt;
+      letter-spacing: 1.1px;
+      text-transform: uppercase;
+      color: #52707b;
+      margin-bottom: 2mm;
+    }
+    .page {
+      page-break-after: always;
+      min-height: 252mm;
+      position: relative;
+      padding-bottom: 12mm;
+    }
+    .page:last-child {
+      page-break-after: auto;
+    }
+    .sub {
+      font-size: 13pt;
+      color: #52616b;
+      line-height: 1.4;
+    }
+    .call {
+      padding: 3.5mm 4.5mm;
+      background: #edf4f5;
+      border-left: 3px solid #217a78;
+      margin: 4mm 0;
+    }
+    .small {
+      font-size: 9pt;
+      color: #52616b;
+    }
+    .formula {
+      font-family: Menlo, Consolas, monospace;
+      font-size: 9.2pt;
+      background: #f2f4f5;
+      padding: 2.8mm 3.5mm;
+      margin: 2.5mm 0 3.5mm;
+      border-radius: 1.5mm;
+      white-space: pre-wrap;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-size: 9pt;
+      margin: 3.5mm 0;
+    }
+    th, td {
+      border-bottom: 1px solid #ccd5d9;
+      text-align: left;
+      padding: 2.2mm 2mm;
+    }
+    th {
+      background: #e7eff2;
+      color: #163449;
+    }
+    .foot {
+      position: absolute;
+      bottom: 0;
+      font-size: 8pt;
+      color: #7b878e;
+      width: 100%;
+      border-top: 1px solid #d6dfe2;
+      padding-top: 2mm;
+    }
+    .cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7mm;
+    }
+    .chart {
+      width: 100%;
+      height: auto;
+      margin: 3mm 0 2mm;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Page 1: Cover -->
+  <section class="page">
+    <div class="kicker">Data Structures and Algorithms II · Case Study No. 62</div>
+    <h1 style="margin-top: 28mm;">Range Minimum Queries<br>with Point Updates</h1>
+    <p class="sub">
+      Comparing a linear scan, sparse table, and segment tree on road-segment quality scores
+    </p>
+
+    <div class="call" style="margin-top: 20mm;">
+      <b>Summary:</b> When road inspection scores keep changing, a <b>segment tree</b> gives the best mix of fast queries, fast point updates, and linear memory. If the dataset is a fixed snapshot with heavy read traffic and zero updates, a <b>sparse table</b> wins on query speed. A <b>linear scan</b> stays useful as a simple baseline and correctness oracle.
+    </div>
+
+    <div style="margin-top: 16mm;">
+      <p><b>Student:</b> ____________________ &nbsp;&nbsp;&nbsp; <b>Enrollment No.:</b> ____________________</p>
+      <p><b>Course:</b> Data Structures and Algorithms II &nbsp;&nbsp;&nbsp; <b>Date:</b> ____________________</p>
+    </div>
+
+    <p class="small" style="margin-top: 36mm;">
+      Note: This is an algorithmic investigation with reproducible Python code and benchmarks, not a deployed municipal road-safety system.
+    </p>
+    <div class="foot">Case Study 62 · Range Minimum with Point Updates · Page 1</div>
+  </section>
+
+  <!-- Page 2: Problem Formulation -->
+  <section class="page">
+    <div class="kicker">01 · Problem Model</div>
+    <h2>Modeling road condition scores as an array</h2>
+    <p>
+      Suppose a road corridor is split into <i>n</i> consecutive segments, with the latest condition score of each segment stored in an integer array <i>A</i>[0…<i>n</i>−1]. Whenever an inspection asks for the weakest stretch along a contiguous interval [<i>L</i>, <i>R</i>], we must return the minimum score in that range. After a repair or new inspection, a point update can also replace <i>A</i>[<i>i</i>] with a new score.
+    </p>
+
+    <div class="formula">query(L, R) = min { A[i] | L ≤ i ≤ R }</div>
+
+    <div class="cols">
+      <div>
+        <h3>Input &amp; Output Specification</h3>
+        <p>
+          <b>Input:</b> A non-empty integer array of length <i>n</i> ≥ 1; inclusive query bounds 0 ≤ <i>L</i> ≤ <i>R</i> &lt; <i>n</i>; and optional point updates (<i>i</i>, <i>x</i>) replacing <i>A</i>[<i>i</i>] with <i>x</i>.
+        </p>
+        <p>
+          <b>Output:</b> A single integer equal to the minimum score in [<i>L</i>, <i>R</i>] (the score only, not the segment index).
+        </p>
+      </div>
+      <div>
+        <h3>Assumptions &amp; Constraints</h3>
+        <ul>
+          <li>Segments sit in a fixed 1D linear order during a run.</li>
+          <li>Scores can be negative, zero, positive, or tied.</li>
+          <li>All indices are 0-based and both endpoints are inclusive.</li>
+          <li>Empty arrays raise <code>ValueError</code>; out-of-bounds ranges or indices raise <code>IndexError</code>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Success Criteria</h3>
+    <p>
+      All three structures must match Python's built-in <code>min()</code> on fixed hand-worked cases, boundary/error checks, and thousands of randomized update-and-query sequences before any timings are collected.
+    </p>
+
+    <div class="call">
+      <b>Worked example:</b> Given <code>A = [8, 3, 5, 3, 9]</code>, <code>query(1, 3)</code> returns <code>min(3, 5, 3) = 3</code>. If segment 2 is updated to <code>1</code>, <code>query(1, 3)</code> immediately returns <code>1</code>.
+    </div>
+    <div class="foot">DSA-II · Problem Model &amp; Contract · Page 2</div>
+  </section>
+
+  <!-- Page 3: Algorithms & Complexity -->
+  <section class="page">
+    <div class="kicker">02 · Data Structures &amp; Pseudocode</div>
+    <h2>Three ways to answer the same query</h2>
+
+    <h3>1. Linear Scan (Baseline)</h3>
+    <p>
+      Start with <code>best = A[L]</code>, scan through <code>R</code>, and keep the smallest element. Updates simply overwrite <code>A[i]</code> in place, with zero preprocessing or extra memory.
+    </p>
+    <div class="formula">best ← A[L]; for i ← L+1 to R: if A[i] &lt; best: best ← A[i]; return best</div>
+
+    <h3>2. Sparse Table (Static Preprocessing)</h3>
+    <p>
+      Precompute <code>table[k][i]</code> = minimum of 2<sup><i>k</i></sup> elements starting at index <i>i</i>. For a query of length <i>m</i> = <i>R</i> − <i>L</i> + 1, pick <i>k</i> = ⌊log₂ <i>m</i>⌋ and <i>len</i> = 2<sup><i>k</i></sup>. Taking <code>min(table[k][L], table[k][R - len + 1])</code> answers any query in O(1) time. Any update forces an O(<i>n</i> log <i>n</i>) rebuild.
+    </p>
+
+    <h3>3. Segment Tree (Dynamic Recursive Tree)</h3>
+    <p>
+      Store interval minima in a 1-indexed binary tree of size 4<i>n</i>. Each node stores <code>min(left_child, right_child)</code>. Updates walk one root-to-leaf path in O(log <i>n</i>). Queries split partial overlaps at <code>mid = (start + end) // 2</code>, returning +∞ for out-of-range nodes and the stored node value on full overlap.
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Approach</th>
+          <th>Build Time</th>
+          <th>Query Time</th>
+          <th>Point Update</th>
+          <th>Aux. Space</th>
+          <th>Impl. Effort</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Linear scan</td>
+          <td>O(1)</td>
+          <td>O(<i>k</i>)</td>
+          <td>O(1)</td>
+          <td>O(1)</td>
+          <td>Trivial (~6 lines)</td>
+        </tr>
+        <tr>
+          <td>Sparse table</td>
+          <td>O(<i>n</i> log <i>n</i>)</td>
+          <td>O(1)</td>
+          <td>O(<i>n</i> log <i>n</i>) rebuild</td>
+          <td>O(<i>n</i> log <i>n</i>)</td>
+          <td>Moderate (~25 lines)</td>
+        </tr>
+        <tr>
+          <td>Segment tree</td>
+          <td>O(<i>n</i>)</td>
+          <td>O(log <i>n</i>)</td>
+          <td>O(log <i>n</i>)</td>
+          <td>O(<i>n</i>) (4<i>n</i> array)</td>
+          <td>Higher (~35 lines)</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="small">Theoretical bounds above count elementary operations (<i>k</i> = <i>R</i> − <i>L</i> + 1). Measured wall-clock behavior in Python is analyzed separately in Section 04.</p>
+    <div class="foot">DSA-II · Algorithms, Pseudocode &amp; Theoretical Complexity · Page 3</div>
+  </section>
+
+  <!-- Page 4: Correctness & Edge Cases -->
+  <section class="page">
+    <div class="kicker">03 · Correctness &amp; Edge Cases</div>
+    <h2>Why each algorithm produces the exact minimum</h2>
+
+    <div class="cols">
+      <div>
+        <h3>Linear Scan Invariant</h3>
+        <p>
+          After checking index <i>j</i>, <code>best</code> equals <code>min(A[L…j])</code>. This holds at <i>j</i> = <i>L</i>, is preserved by comparing against <code>A[j+1]</code>, and produces the full range minimum when <i>j</i> reaches <i>R</i>.
+        </p>
+
+        <h3>Sparse Table Overlap</h3>
+        <p>
+          Because 2<sup><i>k</i></sup> ≤ <i>m</i> &lt; 2<sup><i>k</i>+1</sup>, both blocks [<i>L</i>, <i>L</i>+2<sup><i>k</i></sup>−1] and [<i>R</i>−2<sup><i>k</i></sup>+1, <i>R</i>] stay inside [<i>L</i>, <i>R</i>] and cover every index in between. Overlap is harmless because <code>min(x, x) = x</code> (idempotence).
+        </p>
+      </div>
+      <div>
+        <h3>Segment Tree Invariant</h3>
+        <p>
+          Every node stores the exact minimum of its sub-interval: leaves hold single array items, and internal nodes take the minimum of their left and right children. Out-of-range branches return +∞ so they never win a <code>min()</code> call.
+        </p>
+
+        <h3>Update Correctness</h3>
+        <p>
+          Changing <i>A</i>[<i>i</i>] only alters intervals containing index <i>i</i>. Updating that leaf and recomputing each ancestor along the path back to the root restores the tree invariant in O(log <i>n</i>) steps.
+        </p>
+      </div>
+    </div>
+
+    <h3>Edge Cases Verified (7,690 checks in <code>validate.py</code>)</h3>
+    <p>
+      Tests cover single-element arrays (<code>[7]</code>), single-index ranges <code>[i, i]</code>, all-equal scores, duplicate minima at both boundaries, negative scores, non-power-of-two array sizes (1 through 64), and invalid empty or out-of-range calls.
+    </p>
+
+    <div class="call">
+      <b>Tie-breaking note:</b> Because the problem returns only the minimum score and not the segment ID, duplicate minimum values require no tie-breaking rule.
+    </div>
+    <div class="foot">DSA-II · Correctness Reasoning &amp; Validation · Page 4</div>
+  </section>
+
+  <!-- Page 5: Benchmark Design & Results -->
+  <section class="page">
+    <div class="kicker">04 · Experimental Results</div>
+    <h2>Reproducible benchmarks and measured trends</h2>
+    <p>
+      Using fixed seed <code>6211</code>, we generated integer scores in [1, 10000] and random inclusive ranges across four array sizes (1,000; 5,000; 20,000; 50,000) and three static batch sizes (100; 1,000; 5,000 queries). Each timing is the median of 5 runs using <code>time.perf_counter()</code> on Python 3.14.8 (macOS ARM64; see <code>benchmark_metadata.txt</code>).
+    </p>
+    <p>
+      For updates, the segment tree also ran 1,000 alternating point updates and range queries. Rebuilding the sparse table on every update was omitted from that loop because 1,000 full rebuilds at <i>n</i> = 50,000 (~43.5 ms each) would take over 43 seconds.
+    </p>
+
+    <img class="chart" src="benchmark.svg" alt="Query batch time versus road segment count">
+
+    <table>
+      <thead>
+        <tr>
+          <th><i>n</i> (segments)</th>
+          <th>Linear scan (5,000 queries)</th>
+          <th>Sparse table (build + 5,000 queries)</th>
+          <th>Segment tree (build + 5,000 queries)</th>
+          <th>Segment tree (build + 1,000 update/query)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1,000</td>
+          <td>35.257 ms</td>
+          <td>2.180 ms</td>
+          <td>21.824 ms</td>
+          <td>6.823 ms</td>
+        </tr>
+        <tr>
+          <td>5,000</td>
+          <td>174.338 ms</td>
+          <td>5.174 ms</td>
+          <td>29.479 ms</td>
+          <td>9.657 ms</td>
+        </tr>
+        <tr>
+          <td>20,000</td>
+          <td>689.381 ms</td>
+          <td>17.898 ms</td>
+          <td>38.612 ms</td>
+          <td>15.303 ms</td>
+        </tr>
+        <tr>
+          <td>50,000</td>
+          <td>1700.968 ms</td>
+          <td>45.029 ms</td>
+          <td>50.867 ms</td>
+          <td>24.712 ms</td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="small">Source: <code>benchmark.csv</code>. At <i>n</i> = 50,000, pure query time (excluding build) for 5,000 queries is 1.552 ms for Sparse Table vs. 36.911 ms for Segment Tree.</p>
+    <div class="foot">DSA-II · Experimental Setup &amp; Measured Performance · Page 5</div>
+  </section>
+
+  <!-- Page 6: Scenario Analysis, Limitations & Conclusion -->
+  <section class="page">
+    <div class="kicker">05 · Scenario Analysis &amp; Conclusion</div>
+    <h2>Workload trade-offs, edge weaknesses, and final choice</h2>
+
+    <h3>When there are no updates</h3>
+    <p>
+      If scores never change, <b>Sparse Table</b> is the clear winner: at <i>n</i> = 50,000 it answers 5,000 queries in just <b>1.552 ms</b> (total 45.029 ms with build), beating both Linear Scan (1,700.968 ms) and Segment Tree (50.867 ms total). The cost paid for those O(1) queries is slower O(<i>n</i> log <i>n</i>) preprocessing (43.477 ms build at <i>n</i> = 50,000), O(<i>n</i> log <i>n</i>) memory, and losing fast in-place updates.
+    </p>
+
+    <h3>Where Segment Tree struggles or needs safeguards</h3>
+    <p>
+      <b>Tiny workloads &amp; static batches:</b> At <i>n</i> = 1,000 with only 100 queries, recursive Python calls make Segment Tree total time (<code>0.703 ms</code>) slightly slower than both Linear Scan (<code>0.691 ms</code>) and Sparse Table (<code>0.678 ms</code>). Even at <i>n</i> = 50,000 with 5,000 read-only queries, Sparse Table (<code>45.029 ms</code>) still edges out the recursive Segment Tree (<code>50.867 ms</code>), which challenges blindly using a Segment Tree when there are no updates.
+    </p>
+    <p>
+      <b>Safeguards needed:</b> The fixed <code>4 * n</code> array assumes segment count <i>n</i> does not grow via insertions/deletions mid-run, and requires explicit bounds checks (<code>_validate_nonempty</code>, <code>_validate_range</code>) plus <code>+inf</code> padding so out-of-range recursive branches cannot corrupt minimums.
+    </p>
+
+    <div class="call">
+      <b>Recommendation:</b> Use a <b>segment tree</b> for the stated road-monitoring problem because inspection updates happen alongside queries (at <i>n</i> = 50,000, build + 1,000 update/query ops take only <b>24.712 ms</b>). Switch to a <b>sparse table</b> for immutable daily snapshots, and keep <b>linear scan</b> for tiny arrays or testing.
+    </div>
+
+    <h3>Model Limitations</h3>
+    <ul>
+      <li><b>Language constants:</b> Recursive Python calls carry higher overhead than iterative loops or C++, though asymptotic scaling holds.</li>
+      <li><b>Isolated timing:</b> Excludes file I/O, parsing, network delay, and multi-user concurrency.</li>
+      <li><b>Synthetic uniform ranges:</b> Real inspection queries may target shorter local stretches rather than uniform random intervals.</li>
+      <li><b>1D corridor assumption:</b> Real city road networks form graphs with intersections; disconnected or branching routes cannot be modeled by one flat array.</li>
+    </ul>
+    <div class="foot">DSA-II · Scenario Analysis, Limitations &amp; Conclusion · Page 6</div>
+  </section>
+
+</body>
+</html>

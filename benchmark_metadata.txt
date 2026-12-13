@@ -1,0 +1,10 @@
+Python: 3.14.8
+Platform: macOS-26.6.2-arm64-arm-64bit-Mach-O
+Processor: arm
+Seed: 6211
+Input sizes: [1000, 5000, 20000, 50000]
+Query counts: [100, 1000, 5000]
+Repeats per measurement: 5; statistic: median
+Clock: time.perf_counter; timings are local process wall-clock measurements.
+Workload values: seeded integer scores in [1, 10000] and seeded inclusive ranges.
+Dynamic workload: 1000 point updates, each followed by one range query.
